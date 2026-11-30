@@ -95,13 +95,7 @@ require_command() {
 # healthy. Fall back to the other locations, but say so.
 resolve_venv_path() {
     local preferred candidate
-    if [[ -n ${REMOTE_CONTAINERS:-} || -n ${CODESPACES:-} ]]; then
-        preferred="$HOME/ha-venv"
-    elif [[ -n ${GITHUB_ACTIONS:-} ]]; then
-        preferred="${GITHUB_WORKSPACE:-.}/.local/ha-venv"
-    else
-        preferred="$PWD/.local/ha-venv"
-    fi
+    preferred="$(ha_venv_preferred_path)"
 
     if [[ -f "$preferred/bin/activate" ]]; then
         printf '%s' "$preferred"
@@ -120,10 +114,85 @@ resolve_venv_path() {
     return 1
 }
 
-# Activate the Home Assistant virtual environment if not already active.
-# Silently skips when VIRTUAL_ENV is already set (e.g. in CI or nested calls).
+# Print where bootstrap keeps the venv here: a named volume in the dev container, the workspace everywhere else.
+ha_venv_preferred_path() {
+    if [[ -n ${REMOTE_CONTAINERS:-} || -n ${CODESPACES:-} ]]; then
+        printf '%s' "$HOME/ha-venv"
+    elif [[ -n ${GITHUB_ACTIONS:-} ]]; then
+        printf '%s' "${GITHUB_WORKSPACE:-$PWD}/.local/ha-venv"
+    else
+        printf '%s' "$PWD/.local/ha-venv"
+    fi
+}
+
+# Print the active Home Assistant environment (script/ha-env), or nothing for a venv without environments.
+ha_current_slot() {
+    local venv_path link
+    venv_path="$(resolve_venv_path 2>/dev/null)" || return 0
+    link="$(readlink "$venv_path/current" 2>/dev/null)" || return 0
+    printf '%s' "${link##*/}"
+}
+
+# Whether a local Home Assistant runs in any environment: one holds the lock on its config directory's run lock.
+ha_running() {
+    python3 - config/.ha_run.lock .local/ha-config/*/.ha_run.lock <<'PY'
+import fcntl, sys
+for name in sys.argv[1:]:
+    try:
+        with open(name, "a") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit(0)
+    except OSError:
+        continue
+sys.exit(1)
+PY
+}
+
+# Print the environment a running Home Assistant uses — from the record script/develop writes, which stays right after
+# script/ha-env use --force — or nothing when none runs.
+ha_running_slot() {
+    ha_running || return 0
+    local slot
+    slot=$(jq -r '.slot // empty' .local/ha-develop.json 2>/dev/null) || slot=""
+    printf '%s' "${slot:-$(ha_current_slot)}"
+}
+
+# Print who runs this script: an agent where the agent says so in its environment, the developer otherwise.
+ha_actor() {
+    if [[ -n ${AI_AGENT:-} ]]; then
+        printf 'agent (%s)' "${AI_AGENT%%_*}"
+    elif [[ -n ${CLAUDECODE:-} ]]; then
+        printf 'agent (claude-code)'
+    else
+        printf 'developer'
+    fi
+}
+
+# Print the config directory of the active Home Assistant environment, relative to the repository root:
+# config/ for minimum (and for a venv without environments), its own directory for every other one.
+ha_config_dir() {
+    local slot
+    slot="$(ha_current_slot)"
+    case "$slot" in
+    "" | minimum) printf 'config' ;;
+    *) printf '.local/ha-config/%s' "$slot" ;;
+    esac
+}
+
+# Point VIRTUAL_ENV and PATH at the venv root, whose links follow script/ha-env use; bin/activate would pin the
+# version directory behind them, and an activation that names one is moved back to the root.
+_use_venv() {
+    export VIRTUAL_ENV="$1" PATH="$1/bin:$PATH" VIRTUAL_ENV_DISABLE_PROMPT=1
+    unset PYTHONHOME
+    hash -r
+}
+
+# Activate the Home Assistant virtual environment if not already active, and export HA_CONFIG_DIR for it.
 activate_venv() {
-    if [[ -n ${VIRTUAL_ENV:-} ]]; then
+    export HA_CONFIG_DIR
+    HA_CONFIG_DIR="$(ha_config_dir)"
+    if [[ -n ${VIRTUAL_ENV:-} && $VIRTUAL_ENV != */versions/* ]]; then
         return 0
     fi
     local venv_path
@@ -136,19 +205,17 @@ activate_venv() {
         exit 1
     fi
     log_header "Activating virtual environment"
-    # shellcheck source=/dev/null
-    source "$venv_path/bin/activate"
+    _use_venv "$venv_path"
 }
 
 # Like activate_venv, for a script that needs the venv only for optional extras: carries on without one.
 activate_venv_if_present() {
-    if [[ -n ${VIRTUAL_ENV:-} ]]; then
+    if [[ -n ${VIRTUAL_ENV:-} && $VIRTUAL_ENV != */versions/* ]]; then
         return 0
     fi
     local venv_path
     venv_path="$(resolve_venv_path)" || return 0
-    # shellcheck source=/dev/null
-    source "$venv_path/bin/activate"
+    _use_venv "$venv_path"
 }
 
 # Run a user-defined hook script if it exists.
@@ -175,17 +242,40 @@ run_hook() {
 }
 
 # Print how the last run of a script that calls track_run went: running, done, failed or nothing. A run whose process
-# is gone without recording an end counts as failed.
+# is gone without recording an end counts as failed — or as nothing when it began before this machine booted.
 run_state() {
-    local state pid
+    local state
     state="$(cat ".local/$1.status" 2>/dev/null || true)"
     if [[ $state == "running" ]]; then
-        pid="$(cat ".local/$1.pid" 2>/dev/null || true)"
-        if [[ -z $pid ]] || ! kill -0 "$pid" 2>/dev/null; then
+        if ! _run_alive "$1"; then
             state="failed"
+            # A cloud session starts from a snapshot that can hold the status of a run the snapshot interrupted.
+            if _written_before_boot ".local/$1.status"; then
+                state=""
+            fi
         fi
     fi
     printf '%s' "$state"
+}
+
+# Whether the run track_run recorded still has its process. The lock track_run holds answers across PID namespaces,
+# which a cloud session's hooks may be in; without flock (macOS) or a lock file, the PID does.
+_run_alive() {
+    if command -v flock >/dev/null 2>&1 && [[ -f ".local/$1.lock" ]]; then
+        ! flock -n ".local/$1.lock" true 2>/dev/null
+        return
+    fi
+    local pid
+    pid="$(cat ".local/$1.pid" 2>/dev/null || true)"
+    [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null
+}
+
+# Whether a file was last written before this machine booted; false where the boot time is unknown (macOS).
+_written_before_boot() {
+    local booted written
+    booted="$(awk '/^btime / { print $2 }' /proc/stat 2>/dev/null)" || return 1
+    written="$(stat -c %Y "$1" 2>/dev/null)" || return 1
+    [[ -n $booted && -n $written ]] && ((written < booted))
 }
 
 # Record this script's run in .local/<name>.status and .local/<name>.pid, and its outcome when it exits. With
@@ -197,6 +287,11 @@ track_run() {
     fi
     mkdir -p .local
     echo "$$" >".local/$name.pid"
+    if command -v flock >/dev/null 2>&1; then
+        # Held until this script and every process it started have exited; see _run_alive.
+        exec {_TRACK_RUN_LOCK}>".local/$name.lock"
+        flock -n "$_TRACK_RUN_LOCK" || true
+    fi
     echo "running" >".local/$name.status"
     # shellcheck disable=SC2064 # $name is fixed now, the exit status when the trap runs
     trap "_finish_run $name \$?" EXIT
