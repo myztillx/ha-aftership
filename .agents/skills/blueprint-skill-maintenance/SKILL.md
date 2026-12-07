@@ -41,7 +41,7 @@ Every piece of guidance goes in exactly one place. Before writing anything into 
 The last row is decided by audience, not by subject. `docs/development/CUSTOMIZATION.md` describes hooks and template
 sync — blueprint mechanisms both — but it addresses someone who received the blueprint, so it stays there. Why the
 blueprint mints its development token offline addresses whoever maintains the blueprint, so it goes in
-[`docs/blueprint/DECISIONS.md`](../../../docs/blueprint/DECISIONS.md).
+[`docs/blueprint/decisions/`](../../../docs/blueprint/decisions/README.md).
 
 `initialize.sh` deletes `docs/blueprint/` wholesale, and `docs/` is already in `.templatesyncignore`, so nothing there
 needs further registration. Anything blueprint-only **outside** that directory needs all three steps — see
@@ -92,7 +92,7 @@ not a reliable substitute.
 ## Adding a skill to the shipped set
 
 1. Decide it is really a skill and not a rule (see the seam above), and that no existing skill should absorb it.
-   Name it `ha-*` for Home Assistant integration work or `blueprint-*` for this repository's tooling — both prefixes
+   Name it `ha-*` for Home Assistant integration work or `blueprint-*` for this repository's tooling and agent workflow — both prefixes
    are reserved for the shipped set, so downstream repositories can use their own without risking a collision. Keep
    the name short: it is what people type to invoke the skill.
 2. Create `.agents/skills/<name>/SKILL.md`. Use the `<domain>` and `{ClassPrefix}` placeholders — never the concrete
@@ -116,7 +116,8 @@ Adding or renaming a skill means touching these:
 There is no generator. In this blueprint, `script/skills-check` verifies both directions: every skill directory is
 linked from both files, and every skill link in them resolves. In an initialized repository, `AGENTS.md` is owned by
 that repository and excluded from template sync, so the checker requires new synchronized skills only in the skills
-README; it still verifies that every existing link in `AGENTS.md` resolves. It cannot check that the "Use when" text
+README, and takes a project's own skill — a prefix the blueprint does not ship — from either catalogue, since every sync
+replaces the README; it still verifies that every existing link in `AGENTS.md` resolves. It cannot check that the "Use when" text
 is any good.
 
 No other file carries a catalogue, and none should. Codex, Copilot and OpenCode read `AGENTS.md` natively, and
@@ -154,17 +155,29 @@ enough when the change is easy to miss or needs a decision; the entry is what pu
 `script/blueprint-update` watches its files through `WATCHED` in `script/.lib/blueprint_update.py` — extend that list
 when the blueprint starts maintaining another excluded file.
 
+## When the blueprint needs a newer Home Assistant
+
+`BLUEPRINT_FLOOR` in `script/ha-version-sync` is the oldest Home Assistant the synced scripts, skills and instructions
+still work with. Raise it only when a synced change stops working on the current floor — an API that a rule now
+requires, a test fixture an older release lacks — never just because Home Assistant released; Renovate moves the
+blueprint's own minimum. Raise it in that change, with an entry in
+[`blueprint-update/references/manual-steps.md`](../blueprint-update/references/manual-steps.md) whose check is
+`script/ha-version-sync` and which names what needs the new floor. A project below it then gets a failing sync pull
+request that says why, and either raises its minimum or accepts the new floor.
+
 ## After a Home Assistant version bump
 
 `script/ha-version-sync` changes the pinned version; several skills make version-specific claims that may now be
 stale. Re-verify against the newly installed source, not from memory:
 
-- `ha-modern-apis` — `references/deprecations.md` and `references/device-registry.md`: move rows whose "Removed in"
-  version has arrived to "gone", and add new `breaks_in_ha_version` entries
-- `ha-quality-review` — `references/quality-scale-rules.md` against `script/hassfest/quality_scale.py` upstream
-- `ha-entity-platform`, `ha-config-flow`, `ha-service-action` — any API named in a code sample, including
-  `references/triggers-conditions.md`, which tracks a young API
-- `ha-testing` — Home Assistant's own deprecations are logged, not raised, so run the suite: the autouse
+- The `haci-quality` plugin in [ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills)
+  — `haci-modern-apis` (`references/deprecations.md`, `references/device-registry.md`: move rows whose "Removed in"
+  version has arrived to "gone", add new `breaks_in_ha_version` entries) and `haci-quality-review`
+  (`references/quality-scale-rules.md` against `script/hassfest/quality_scale.py` upstream). The fix is a release
+  there and a pin bump here. The same holds for the `haci-build` plugin: `haci-entity-platform`, `haci-config-flow`,
+  `haci-service-action` — any API named in a code sample, including `references/triggers-conditions.md`, which tracks
+  a young API
+- `tests/` — Home Assistant's own deprecations are logged, not raised, so run the suite: the autouse
   deprecation fixture in `tests/conftest.py` fails on them
 - Every `(HA YYYY.M+)` marker, across all skills and instructions files: once the **minimum** version in `hacs.json`
   reaches it, the new API becomes the default and the marker and the old way go. Reaching it in the pinned version

@@ -6,8 +6,10 @@ domain only survives by leaving the sync, and then never receives an upstream ch
 """
 
 import json
+import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 
@@ -31,6 +33,7 @@ DOMAIN_OWNED = (
     "config/",
     "custom_components/",
     "docs/",
+    "hacs.json",
     "pyproject.toml",
     "requirements.txt",
     "tests/",
@@ -155,7 +158,9 @@ def test_excluded_paths_exist() -> None:
     assert not missing, f"exclude_paths in initialize.sh points at files that do not exist: {missing}"
 
 
-def _initialize_function(tmp_path: Path, minimum: str, *command: str) -> subprocess.CompletedProcess[str]:
+def _initialize_function(
+    tmp_path: Path, minimum: str, *command: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     """Call a function from initialize.sh, without its main, in a directory with the schema and a hacs.json."""
     (tmp_path / "schemas" / "json").mkdir(parents=True, exist_ok=True)
     shutil.copy(REPO_ROOT / "schemas" / "json" / "manifest_schema.json", tmp_path / "schemas" / "json")
@@ -172,7 +177,44 @@ def _initialize_function(tmp_path: Path, minimum: str, *command: str) -> subproc
         capture_output=True,
         text=True,
         check=False,
+        env=env,
     )
+
+
+def _without_environment(tmp_path: Path) -> dict[str, str]:
+    """Return an environment in which neither a virtual environment nor the Node.js tools can be found."""
+    (tmp_path / "script" / ".lib").mkdir(parents=True)
+    shutil.copy(REPO_ROOT / "script" / ".lib" / "output.sh", tmp_path / "script" / ".lib")
+    hidden = {"VIRTUAL_ENV", "REMOTE_CONTAINERS", "CODESPACES", "GITHUB_ACTIONS"}
+    return {**{k: v for k, v in os.environ.items() if k not in hidden}, "HOME": str(tmp_path)}
+
+
+@pytest.mark.unit
+def test_formatting_is_only_announced_in_a_dry_run(tmp_path: Path) -> None:
+    """A dry run reports the formatting step and leaves the files alone."""
+    unformatted = tmp_path / "custom_components" / "x" / "a.py"
+    unformatted.parent.mkdir(parents=True)
+    unformatted.write_text("x=1\n", encoding="utf-8")
+
+    result = _initialize_function(tmp_path, "2026.10.0", "eval", "DRY_RUN=true; format_after_rename")
+
+    assert result.returncode == 0
+    assert "Would reformat" in result.stderr
+    assert unformatted.read_text(encoding="utf-8") == "x=1\n"
+
+
+@pytest.mark.unit
+def test_formatting_is_skipped_with_one_note_before_bootstrap(tmp_path: Path) -> None:
+    """Without the development environment the step says what to run later instead of failing twice."""
+    env = _without_environment(tmp_path)
+
+    result = _initialize_function(
+        tmp_path, "2026.10.0", "eval", 'format_after_rename; echo "summary=$format_summary"', env=env
+    )
+
+    assert result.returncode == 0
+    assert result.stderr.count("script/setup/bootstrap") == 1
+    assert "summary=skipped" in result.stdout
 
 
 @pytest.mark.unit
@@ -201,6 +243,25 @@ def test_invalid_categories_are_rejected(tmp_path: Path, given: str, problem: st
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("title", "namespace"),
+    [
+        ("The Tibber Integration for Prices", "TibberPrices"),
+        ("Tibber-Integration", "Tibber"),
+        ("smart_home (beta)", "SmartHomeBeta"),
+        ("Bob's Energy", "BobsEnergy"),
+        ("Bob’s Energy", "BobsEnergy"),
+        ("The Integration", "MyIntegration"),
+    ],
+)
+def test_the_namespace_suggestion_drops_filler_words(tmp_path: Path, title: str, namespace: str) -> None:
+    """Filler words go whatever their case or punctuation, also on a Mac, whose sed has no word boundaries."""
+    result = _initialize_function(tmp_path, "2026.11.0", "generate_namespace_from_title", title)
+
+    assert result.stdout == namespace
+
+
+@pytest.mark.unit
 def test_categories_are_written_in_hassfest_key_order(tmp_path: Path) -> None:
     """Commas or spaces both work, the primary category stays first, and the manifest keys stay sorted."""
     checked = _initialize_function(tmp_path, "2026.11.0", "category_tool", "check", "energy.ev_charging, climate")
@@ -212,3 +273,82 @@ def test_categories_are_written_in_hassfest_key_order(tmp_path: Path) -> None:
     assert checked.stdout.strip() == "energy.ev_charging climate"
     assert list(json.loads(manifest.read_text("utf-8"))) == ["domain", "name", "categories", "codeowners", "version"]
     assert json.loads(manifest.read_text("utf-8"))["categories"] == ["energy.ev_charging", "climate"]
+
+
+@pytest.mark.unit
+def test_writing_no_categories_removes_the_template_placeholder(tmp_path: Path) -> None:
+    """Skipping the question must not leave the blueprint's placeholder category in a real integration."""
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"domain": "x", "name": "X", "categories": ["diy_makers.boards_hardware"]}), "utf-8")
+
+    _initialize_function(tmp_path, "2026.11.0", "category_tool", "write", str(manifest))
+
+    assert "categories" not in json.loads(manifest.read_text("utf-8"))
+
+
+@pytest.mark.parametrize("title", ["Prices & Planning", r"Back\slash", "Pipe | Title", "Dots.*[x]"])
+def test_a_title_is_replaced_literally(tmp_path: Path, title: str) -> None:
+    """Characters sed treats specially in a replacement reach the files unchanged."""
+    target = tmp_path / "README.md"
+    target.write_text("# Integration Blueprint\n", encoding="utf-8")
+    result = _initialize_function(
+        tmp_path,
+        "2026.11.0",
+        "eval",
+        f"DRY_RUN=false; replace_in_files 'Integration Blueprint' {shlex.quote(title)} title",
+    )
+    assert result.returncode == 0, result.stderr
+    assert target.read_text(encoding="utf-8") == f"# {title}\n"
+
+
+HACS_DATA = json.dumps(
+    [
+        {"domain": "tibber_prices", "full_name": "jpawlowski/hass.tibber_prices"},
+        {"domain": "other_thing", "full_name": "someone/other"},
+        {"domain": "nameless"},
+    ]
+)
+
+
+def _domain_check(tmp_path: Path, domain: str, repo: str) -> subprocess.CompletedProcess[str]:
+    """Run check_domain_availability with curl answering only the HACS data request."""
+    data = tmp_path / "hacs.data.json"
+    data.write_text(HACS_DATA, encoding="utf-8")
+    stub = f'curl() {{ case "$*" in *data-v2.hacs.xyz*) cat {shlex.quote(str(data))} ;; *) return 22 ;; esac; }}'
+    return _initialize_function(
+        tmp_path, "2026.11.0", "eval", f"{stub}; check_domain_availability {shlex.quote(domain)} {shlex.quote(repo)}"
+    )
+
+
+def test_the_hacs_entry_of_the_repository_itself_is_no_conflict(tmp_path: Path) -> None:
+    """An import keeps its domain, which HACS already lists for the same repository."""
+    result = _domain_check(tmp_path, "tibber_prices", "JPawlowski/hass.tibber_prices")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Listed in HACS for this repository" in result.stdout + result.stderr
+
+
+def test_the_hacs_entry_of_another_repository_is_a_conflict(tmp_path: Path) -> None:
+    """The same domain under another repository still stops the run."""
+    result = _domain_check(tmp_path, "tibber_prices", "someone/fork")
+    assert result.returncode != 0
+    assert "jpawlowski/hass.tibber_prices" in result.stdout + result.stderr
+
+
+def test_a_hacs_entry_without_a_repository_is_a_conflict(tmp_path: Path) -> None:
+    """An entry that names no repository cannot be the importing one, so the domain is still taken."""
+    result = _domain_check(tmp_path, "nameless", "someone/fork")
+    assert result.returncode != 0
+    assert "(no repository named)" in result.stdout + result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("namespace", "valid"),
+    [("SampleDevice", True), ("Contest", True), ("TestInit", False), ("Testo", False), ("Test", False)],
+)
+def test_a_namespace_pytest_would_collect_is_rejected(tmp_path: Path, namespace: str, *, valid: bool) -> None:
+    """Pytest collects every class named Test*, so a prefix starting with Test breaks the integration's test run."""
+    result = _initialize_function(tmp_path, "2026.10.0", "validate_namespace", namespace)
+
+    assert (result.returncode == 0) is valid, result.stdout + result.stderr
+    assert ("must not start with 'Test'" in result.stdout + result.stderr) is not valid
