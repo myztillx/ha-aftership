@@ -38,7 +38,7 @@ WATCHED = (
     ".github/workflows/*.yml",
     "docs/development/*.md",
 )
-NOT_WATCHED = ("docs/development/DECISIONS.md",)
+NOT_WATCHED = ("docs/development/decisions/*",)
 COORDINATOR_CLASS = r"^class (\w+?)DataUpdateCoordinator\b"
 
 Reader = Callable[[str], str | None]
@@ -90,8 +90,16 @@ def identity(read: Reader, paths: list[str], ref: str | None) -> dict[str, str]:
             break
     if "domain" in found:
         where = [ref] if ref else []
+        # A fixed string, because git grep -E uses the platform's POSIX regex, which on macOS has no \w or \b.
         hits = git(
-            "grep", "-h", "-E", COORDINATOR_CLASS, *where, "--", f"custom_components/{found['domain']}", check=False
+            "grep",
+            "-h",
+            "-F",
+            "DataUpdateCoordinator",
+            *where,
+            "--",
+            f"custom_components/{found['domain']}",
+            check=False,
         )
         match = re.search(COORDINATOR_CLASS, hits, re.MULTILINE)
         if match:
@@ -141,7 +149,8 @@ def watched(paths: list[str]) -> list[str]:
     return sorted(
         path
         for path in set(paths)
-        if any(fnmatch.fnmatch(path, pattern) for pattern in WATCHED) and path not in NOT_WATCHED
+        if any(fnmatch.fnmatch(path, pattern) for pattern in WATCHED)
+        and not any(fnmatch.fnmatch(path, pattern) for pattern in NOT_WATCHED)
     )
 
 
