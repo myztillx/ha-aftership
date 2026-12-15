@@ -6,7 +6,7 @@ knowledge to build them.
 
 ## Scope
 
-Home Assistant custom integrations, commonly distributed through the Marketplace or HACS, are community projects. They are not part of
+Home Assistant custom integrations, commonly distributed through the Marketplace, are community projects. They are not part of
 Home Assistant Core and are not automatically subject to the contribution rules of the Open Home Foundation (OHF).
 Core policies may still provide valuable guidance, but this project does not assume that every restriction appropriate
 for Core is also appropriate for an independently maintained community integration.
@@ -44,12 +44,25 @@ that the code is low quality.
 ## Maintainer responsibility
 
 Maintainers are encouraged to understand and oversee as much of their integration as reasonably possible, especially
-when distributing it through the Marketplace or HACS. They remain responsible for honestly documenting what they have and have not
+when distributing it through the Marketplace. They remain responsible for honestly documenting what they have and have not
 reviewed or tested, responding to safety and security concerns, and avoiding unsupported claims about reliability.
 
 Where complete manual review is impractical, stronger indirect safeguards become more important. These include focused
 modules, type checking, linting, Home Assistant validation, automated tests for important behavior and regressions, and
 real-device testing where available. Automated checks reduce risk; they do not eliminate it.
+
+## A draft is cheap, a maintained integration is not
+
+AI makes a first working draft cheap. It does not make a good integration cheap. What separates the two is what a
+draft leaves out: quirks that only real devices show, error paths, reauthentication, tests that catch regressions,
+migrations that keep existing installations working, and years of answering issues. AI shifts the effort from typing
+to specifying, verifying and maintaining; it does not remove it. Some integrations only exist at this level of detail
+because AI made the time affordable.
+
+This holds for every integration, however it was built: the draft was never the hard part. How much effort stands
+behind a given integration is for its maintainer to say in the README, not for this policy to assert. If an
+integration saves you work, a good bug report, a test on your own hardware, a star or sponsorship are ways to give
+something back.
 
 ## Agents and publication
 
@@ -121,7 +134,7 @@ Home Assistant also runs AI review bots of its own. Their comments are not autho
 
 The Marketplace catalog, [hacs/default](https://github.com/hacs/default), is run by the HACS team, not by OHF, so the
 OHF policy does not govern it; follow that repository's own rules, and see
-[`ha-marketplace`](.agents/skills/ha-marketplace/SKILL.md) for how the submission is prepared.
+`haci-marketplace` for how the submission is prepared.
 
 ## Purpose of this blueprint
 
