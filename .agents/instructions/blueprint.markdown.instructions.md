@@ -13,14 +13,27 @@ paths:
 ## Linting and Validation
 
 `script/markdown` formats and reports; the configuration is `.markdownlint.json`. The three rules that differ from the
-defaults and would otherwise surprise you: **MD013 off** (no line-length limit), **MD033 off** (inline HTML allowed),
-**MD041 off** (the first line need not be an H1). MD049/MD050 enforce `_italic_` and `**bold**`.
+defaults and would otherwise surprise you: **MD013 off** (no line-length limit), **MD033 with an allowlist** (inline
+HTML only from `allowed_elements` in `.markdownlint.json` — `div`, `p`, `img`, `details`, `table` and friends; an
+element outside it fails the lint), **MD041 off** (the first line need not be an H1). MD049/MD050 enforce `_italic_`
+and `**bold**`.
 
 ## Conventions here
 
 - Unordered lists use `-`; code fences always name their language (`text` for plain output).
 - Relative links for anything inside the repository, absolute URLs for everything else.
 - `✅` / `❌` / `⚠️` are the project's markers for do / don't / warning. Use them or plain prose, not a third scheme.
+
+## README and the Marketplace
+
+The Marketplace shows `README.md` without what lies between `<!-- ha-marketplace:exclude-start -->` and
+`<!-- ha-marketplace:exclude-end -->`. Every start has its end (`tests/test_readme_markers.py`), and visible text never
+refers to excluded text. The H1, the install section (Quick Start in the template) and the author line go inside
+exclude blocks too: the repository page already shows them. What goes where: `haci-marketplace`.
+
+With a minimum of 2026.11 or later in `hacs.json`, name and link only the Marketplace as the way to install:
+`my.home-assistant.io/redirect/marketplace_repository/`, never `hacs_repository`, and no text that switches the store
+name by Home Assistant version.
 
 ## Structure
 
@@ -50,7 +63,16 @@ what does not apply: supported and unsupported devices, prerequisites, configura
 functionality, triggers, conditions and actions, examples, data updates, known limitations, troubleshooting, and
 removing the integration. Most of these answer a Quality Scale `docs-*` rule — `docs-data-update`,
 `docs-known-limitations`, `docs-troubleshooting`, `docs-removal-instructions` and the rest — so a missing section is
-usually a missing rule.
+usually a missing rule. Which file meets which rule in the blueprint's default layout — a project whose user
+documentation lives elsewhere, such as its own documentation site, names its own pages for these rules in `AGENTS.md`,
+and that mapping wins over this table:
+
+| Rules                                                                                                                           | Where                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `docs-high-level-description`, `docs-supported-devices`, `docs-supported-functions`, `docs-use-cases`, `docs-known-limitations` | `README.md`                                                |
+| `docs-installation-instructions`, `docs-removal-instructions`, `docs-troubleshooting`                                           | `docs/user/GETTING_STARTED.md`                             |
+| `docs-installation-parameters`, `docs-configuration-parameters`, `docs-data-update`                                             | `docs/user/CONFIGURATION.md`                               |
+| `docs-actions`, `docs-triggers`, `docs-conditions`, `docs-examples`                                                             | `docs/user/EXAMPLES.md`, or `CONFIGURATION.md` for actions |
 
 ## Instructions Files
 
