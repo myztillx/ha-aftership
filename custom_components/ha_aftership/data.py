@@ -1,14 +1,4 @@
-"""
-Custom types for ha_aftership.
-
-This module defines the runtime data structure attached to each config entry.
-Access pattern: entry.runtime_data.client / entry.runtime_data.coordinator
-
-The AftershipConfigEntry type alias is used throughout the integration
-for type-safe access to the config entry's runtime data.
-"""
-
-from __future__ import annotations
+"""Custom runtime data types for ha_aftership."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -26,11 +16,7 @@ type AftershipConfigEntry = ConfigEntry[AftershipData]
 
 @dataclass
 class AftershipData:
-    """Runtime data for ha_aftership config entries.
-
-    Stored as entry.runtime_data after successful setup.
-    Provides typed access to the API client and coordinator instances.
-    """
+    """Runtime data for ha_aftership config entries."""
 
     client: AftershipApiClient
     coordinator: AftershipDataUpdateCoordinator

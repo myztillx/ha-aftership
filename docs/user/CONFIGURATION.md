@@ -1,249 +1,89 @@
-# Configuration Reference
+# Configuration reference
 
-This document describes all configuration options and settings available in the Aftership custom integration.
+This page describes the configuration parameters, actions, polling behavior, and diagnostics provided by the Aftership integration.
 
-## Integration Configuration
+## Configuration parameters
 
-### Initial Setup Options
+Aftership is configured through the Home Assistant UI. YAML configuration is not supported.
 
-These options are configured during initial setup via the Home Assistant UI.
+| Parameter               | Type            | Required | Description                      |
+| ----------------------- | --------------- | -------- | -------------------------------- |
+| **API key** (`api_key`) | string (secret) | Yes      | Your AfterShip Tracking API key. |
 
-#### Connection Settings
+### Reconfiguring your API key
 
-| Option      | Type    | Required | Default | Description                                  |
-| ----------- | ------- | -------- | ------- | -------------------------------------------- |
-| **Host**    | string  | Yes      | -       | Hostname or IP address of the device/service |
-| **Port**    | integer | No       | 8080    | Connection port                              |
-| **API Key** | string  | Yes\*    | -       | Authentication key or token                  |
-| **Use SSL** | boolean | No       | false   | Enable HTTPS connection                      |
+To replace your API key without deleting the integration:
 
-\*Required if the device/service requires authentication.
+1. Go to **Settings** > **Devices & services** > **Aftership**.
+2. Open the three-dots menu next to your entry and select **Reconfigure**.
+3. Enter the new **API key** and select **Submit**.
 
-#### Update Settings
+### Reauthentication
 
-| Option              | Type              | Required | Default  | Description                                         |
-| ------------------- | ----------------- | -------- | -------- | --------------------------------------------------- |
-| **Update Interval** | integer (seconds) | No       | 300      | How often to poll for updates (minimum: 30 seconds) |
-| **Name**            | string            | No       | "Device" | Friendly name for the integration instance          |
+If AfterShip rejects your API key with an authentication error (`401` or `403`), Home Assistant automatically prompts you to reauthenticate. Select **Reconfigure** on the notification card and enter a valid API key.
 
-### Options Flow (Reconfiguration)
+## Data updates
 
-After initial setup, you can modify settings:
+The integration polls the AfterShip Tracking API every **15 minutes**. All three package sensors share a single API request per poll cycle.
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Aftership"
-3. Click **Configure**
-4. Modify settings
-5. Click **Submit**
+When you call `ha_aftership.add_package` or `ha_aftership.remove_package`, the integration automatically schedules a refresh 10 seconds later so your sensors reflect the change.
 
-**Available options:**
+To use a custom update schedule:
 
-- Update interval
-- Name/identifier
-- Connection timeout
-- Additional features (device-specific)
+1. Go to **Settings** > **Devices & services** > **Aftership**.
+2. Open the three-dots menu on the entry and select **System options**.
+3. Turn off **Enable polling for updates**.
+4. Create an automation that calls the `homeassistant.update_entity` action on your desired schedule.
 
-## Entity Configuration
+## Actions
 
-### Entity Customization
+### `ha_aftership.add_package`
 
-Customize entities via the UI or `configuration.yaml`:
+Adds a tracking number to your AfterShip account.
 
-#### Via Home Assistant UI
-
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity
-3. Click the settings icon
-4. Modify:
-   - Entity ID
-   - Name
-   - Icon
-   - Device class (for applicable entities)
-   - Area assignment
-
-#### Via configuration.yaml
+| Field             | Type   | Required | Description                                                                                                            |
+| ----------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `config_entry_id` | string | Yes      | Target Aftership integration entry.                                                                                    |
+| `tracking_number` | string | Yes      | Tracking number of the shipment.                                                                                       |
+| `title`           | string | No       | Optional friendly name for the shipment.                                                                               |
+| `courier`         | string | No       | Optional AfterShip courier slug (for example, `ups`, `usps`, `fedex`). If omitted, AfterShip auto-detects the courier. |
 
 ```yaml
-homeassistant:
-  customize:
-    sensor.device_name_sensor:
-      friendly_name: "Custom Sensor Name"
-      icon: mdi:custom-icon
-      unit_of_measurement: "units"
-```
-
-### Disabling Entities
-
-If you don't need certain entities:
-
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find the entity
-3. Click it, then click **Settings** icon
-4. Toggle **Enable entity** off
-
-Disabled entities won't update or consume resources.
-
-## Services
-
-The integration provides the following services:
-
-### `ha_aftership.example_service`
-
-Execute an example service action on the device.
-
-**Service data:**
-
-| Parameter   | Type           | Required | Description                                      |
-| ----------- | -------------- | -------- | ------------------------------------------------ |
-| `entity_id` | string or list | No       | Target entity/entities (if omitted, targets all) |
-| `parameter` | string         | Yes      | Service-specific parameter                       |
-| `value`     | integer        | No       | Numeric value for the action                     |
-
-**Example:**
-
-```yaml
-service: ha_aftership.example_service
-target:
-  entity_id: switch.device_name_switch
+action: ha_aftership.add_package
 data:
-  parameter: "setting_name"
-  value: 42
+  config_entry_id: "01JEXAMPLEENTRYID000000000"
+  tracking_number: "1Z999AA10123456784"
+  title: "Desk lamp"
+  courier: "ups"
 ```
 
-### Using Services in Automations
+### `ha_aftership.remove_package`
+
+Removes an existing tracked package from your AfterShip account. The tracking number must be present in the current coordinator data so its AfterShip tracking ID can be resolved.
+
+| Field             | Type   | Required | Description                                |
+| ----------------- | ------ | -------- | ------------------------------------------ |
+| `config_entry_id` | string | Yes      | Target Aftership integration entry.        |
+| `tracking_number` | string | Yes      | Tracking number of the shipment to remove. |
 
 ```yaml
-automation:
-  - alias: "Call service at sunset"
-    trigger:
-      - trigger: sun
-        event: sunset
-    action:
-      - action: ha_aftership.example_service
-        target:
-          entity_id: switch.device_name_switch
-        data:
-          parameter: "mode"
-          value: 1
+action: ha_aftership.remove_package
+data:
+  config_entry_id: "01JEXAMPLEENTRYID000000000"
+  tracking_number: "1Z999AA10123456784"
 ```
 
-## Advanced Configuration
+## Diagnostics
 
-### Multiple Instances
+You can download diagnostic information when reporting issues:
 
-You can add multiple instances of this integration for different devices:
+1. Go to **Settings** > **Devices & services** > **Aftership**.
+2. Open the three-dots menu on the entry and select **Download diagnostics**.
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Aftership"
-4. Configure with different connection details
+Diagnostics include entry metadata, coordinator status, tracking counts grouped by tag, and device/entity registry summaries. Sensitive fields such as `api_key` and `unique_id` are automatically redacted.
 
-Each instance creates separate entities with unique entity IDs.
+## Related documentation
 
-### Network Configuration
-
-If the device is on a different network or behind a firewall:
-
-- Ensure ports are open (default: 8080)
-- Configure port forwarding if needed
-- Consider VPN for remote access
-- Some devices may require static IP addresses
-
-### Polling Behavior
-
-The integration uses polling to fetch updates:
-
-- **Minimum interval:** 30 seconds (prevents overloading the device)
-- **Recommended interval:** 5 minutes (default)
-- **Longer intervals:** Save resources but reduce responsiveness
-
-Adjust based on your needs:
-
-- Real-time monitoring: 30-60 seconds
-- Regular updates: 5 minutes
-- Slow-changing values: 15-30 minutes
-
-## Diagnostic Data
-
-The integration provides diagnostic data for troubleshooting:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find "Aftership"
-3. Click on the device
-4. Click **Download Diagnostics**
-
-Diagnostic data includes:
-
-- Connection status
-- Last update timestamp
-- API response data
-- Entity states
-- Error history
-
-**Privacy note:** Diagnostic data may contain sensitive information. Review before sharing.
-
-## Blueprints
-
-The integration works with Home Assistant Blueprints for reusable automations:
-
-### Example Blueprint
-
-```yaml
-blueprint:
-  name: Aftership Alert
-  description: Send notification when sensor exceeds threshold
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_aftership
-    threshold:
-      name: Threshold
-      selector:
-        number:
-          min: 0
-          max: 100
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: notify.notify
-    data:
-      message: "Sensor exceeded threshold!"
-```
-
-## Configuration Examples
-
-See [EXAMPLES.md](./EXAMPLES.md) for complete automation and dashboard examples.
-
-## Troubleshooting Configuration
-
-### Config Entry Fails to Load
-
-If the integration fails to load after configuration:
-
-1. Check Home Assistant logs for errors
-2. Verify connection details are correct
-3. Test connectivity from Home Assistant to the device
-4. Try removing and re-adding the integration
-
-### Options Don't Save
-
-If configuration changes aren't persisted:
-
-1. Check for validation errors in the UI
-2. Ensure values are within allowed ranges
-3. Review logs for detailed error messages
-4. Try restarting Home Assistant
-
-## Related Documentation
-
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [Examples](./EXAMPLES.md) - Automation and dashboard examples
-- [GitHub Issues](https://github.com/myztillx/ha-aftership/issues) - Report problems
+- [Getting started](./GETTING_STARTED.md)
+- [Examples](./EXAMPLES.md)
+- [GitHub issues](https://github.com/myztillx/ha-aftership/issues)

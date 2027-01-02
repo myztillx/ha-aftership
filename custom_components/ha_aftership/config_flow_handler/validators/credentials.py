@@ -1,15 +1,4 @@
-"""
-Credential validators.
-
-Validation functions for user credentials and authentication.
-
-When this file grows, consider splitting into:
-- credentials.py: Basic credential validation
-- oauth.py: OAuth-specific validation
-- api_auth.py: API authentication methods
-"""
-
-from __future__ import annotations
+"""Credential validators for ha_aftership config flow."""
 
 from typing import TYPE_CHECKING
 
@@ -20,23 +9,9 @@ if TYPE_CHECKING:
 
 
 async def validate_credentials(hass: HomeAssistant, api_key: str) -> None:
-    """
-    Validate user credentials by testing API connection.
-
-    Args:
-        hass: Home Assistant instance.
-        api_key: The API key to validate.
-
-    Raises:
-        AftershipApiClientAuthenticationError: If credentials are invalid.
-        AftershipApiClientCommunicationError: If communication fails.
-        AftershipApiClientError: For other API errors.
-
-    """
+    """Validate an AfterShip API key against the AfterShip API."""
     client = AftershipApiClient(hass, api_key)
-    await client.async_test_connection()  # May raise authentication/communication errors
+    await client.async_test_connection()
 
 
-__all__ = [
-    "validate_credentials",
-]
+__all__ = ["validate_credentials"]

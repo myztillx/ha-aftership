@@ -1,0 +1,23 @@
+{
+  "entity": {
+    "sensor": {
+      "total_packages": {
+        "default": "mdi:package-variant"
+      },
+      "in_transit_packages": {
+        "default": "mdi:truck-delivery"
+      },
+      "delivered_packages": {
+        "default": "mdi:package-variant-closed-check"
+      }
+    }
+  },
+  "services": {
+    "add_package": {
+      "service": "mdi:package-variant-plus"
+    },
+    "remove_package": {
+      "service": "mdi:package-variant-remove"
+    }
+  }
+}

@@ -3,415 +3,170 @@
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
-
-[![hacs][hacsbadge]][hacs]
+[![HACS][hacsbadge]][hacs]
 ![Project Maintenance][maintenance-shield]
 
-<!--
-Uncomment and customize these badges if you want to use them:
+The **Aftership** custom integration connects [AfterShip](https://www.aftership.com/) to Home Assistant so you can track your incoming and delivered shipments from your dashboards and automations.
 
-[![BuyMeCoffee][buymecoffeebadge]][buymecoffee]
-[![Discord][discord-shield]][discord]
--->
+## Features
 
-**✨ Develop in the cloud:** Want to contribute or customize this integration? Open it directly in GitHub Codespaces - no local setup required!
+- **UI configuration**: Set up, reconfigure, and reauthenticate through the Home Assistant UI using your AfterShip Tracking API key.
+- **Package count sensors**: Track total packages, in-transit packages (pending, in transit, and out for delivery), and delivered packages.
+- **Detailed shipment attributes**: Inspect tracking numbers, courier slugs, current statuses, estimated delivery dates, and checkpoint histories directly on each sensor.
+- **Package management actions**: Add new tracking numbers or remove existing packages from AfterShip through Home Assistant automations and scripts.
+- **Diagnostics**: Download redacted diagnostic reports for troubleshooting.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/myztillx/ha-aftership?quickstart=1)
+## Use cases
 
-## ✨ Features
+- Send a notification when a package is delivered or its status changes.
+- Display a summary of active shipments and estimated delivery dates on your dashboard.
+- Automatically add tracking numbers to AfterShip from scripts, voice assistants, or companion apps.
 
-- **Easy Setup**: Simple configuration through the UI - no YAML required
-- **Air Quality Monitoring**: Track AQI and PM2.5 levels in real-time
-- **Filter Management**: Monitor filter life and get replacement alerts
-- **Smart Control**: Adjust fan speed, target humidity, and operating modes
-- **Child Lock**: Safety feature to prevent accidental changes
-- **Diagnostic Info**: View filter life, runtime hours, and device statistics
-- **Reconfigurable**: Change credentials anytime without removing the integration
-- **Options Flow**: Adjust settings like update interval after setup
-- **Custom Services**: Advanced control with built-in service calls
+## Prerequisites
 
-**This integration will set up the following platforms.**
+- Home Assistant `2026.10.0` or newer.
+- An [AfterShip](https://www.aftership.com/) account with a Tracking API key (created in the AfterShip admin portal under API keys).
 
-| Platform        | Description                                              |
-| --------------- | -------------------------------------------------------- |
-| `sensor`        | Air quality index (AQI), PM2.5, filter life, and runtime |
-| `binary_sensor` | API connection status and filter replacement alert       |
-| `switch`        | Child lock and LED display controls                      |
-| `select`        | Fan speed selection (Low/Medium/High/Auto)               |
-| `number`        | Target humidity setting (30-80%)                         |
-| `button`        | Reset filter timer after replacement                     |
-| `fan`           | Air purifier fan control with speed settings             |
+## Installation
 
-> [!TIP]
-> **Interactive Demo:** The entities are interconnected for demonstration.
-> Press the **Reset Filter Timer** button to see **Filter Life Remaining** update to 100%.
-> Changing the **Air Purifier** fan speed syncs the **Fan Speed** select, and vice versa.
+### Via HACS (recommended)
 
-## 🚀 Quick Start
+Select the badge below to open this repository in HACS:
 
-### Step 1: Install the Integration
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=myztillx&repository=ha-aftership&category=integration)
 
-**Prerequisites:** This integration requires [HACS](https://hacs.xyz/) (Home Assistant Community Store) to be installed.
+1. Select **Download** to install the integration.
+2. Restart Home Assistant.
 
-Click the button below to open the integration directly in HACS:
+### Manual installation
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jpawlowski&repository=ha-aftership&category=integration)
+1. Download the `custom_components/ha_aftership/` folder from the [latest release][releases].
+2. Copy it to `<config>/custom_components/ha_aftership/` in your Home Assistant configuration directory.
+3. Restart Home Assistant.
 
-Then:
+## Configuration
 
-1. Click "Download" to install the integration
-2. **Restart Home Assistant** (required after installation)
-
-> [!NOTE]
-> The My Home Assistant redirect will first take you to a landing page. Click the button there to open your Home Assistant instance.
-
-<details>
-<summary><strong>Manual Installation (Advanced)</strong></summary>
-
-If you prefer not to use HACS:
-
-1. Download the `custom_components/ha_aftership/` folder from this repository
-2. Copy it to your Home Assistant's `custom_components/` directory
-3. Restart Home Assistant
-
-</details>
-
-### Step 2: Add and Configure the Integration
-
-**Important:** You must have installed the integration first (see Step 1) and restarted Home Assistant!
-
-#### Option 1: One-Click Setup (Quick)
-
-Click the button below to open the configuration dialog:
+Select the badge below to start the setup flow:
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_aftership)
 
-Follow the setup wizard:
+Or configure manually:
 
-1. Enter your username
-2. Enter your password
-3. Click Submit
+1. Go to **Settings** > **Devices & services**.
+2. Select **Add integration** and search for **Aftership**.
+3. Enter your **API key** and select **Submit**.
 
-That's it! The integration will start loading your data.
+| Parameter   | Required | Description                      |
+| ----------- | -------- | -------------------------------- |
+| **API key** | Yes      | Your AfterShip Tracking API key. |
 
-#### Option 2: Manual Configuration
+To rotate your API key later, go to **Settings** > **Devices & services** > **Aftership**, open the three-dots menu on the entry, and select **Reconfigure**. If your key expires or is revoked, Home Assistant prompts you to reauthenticate automatically.
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **"+ Add Integration"**
-3. Search for "Aftership"
-4. Follow the same setup steps as Option 1
-
-### Step 3: Adjust Settings (Optional)
-
-After setup, you can adjust options:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Aftership**
-3. Click **Configure** to adjust:
-   - Update interval (how often to refresh data)
-   - Enable debug logging
-
-You can also **Reconfigure** your credentials anytime without removing the integration.
-
-### Step 4: Start Using!
-
-The integration creates several entities for your air purifier:
-
-- **Sensors**: Air quality index, PM2.5 levels, filter life remaining, total runtime
-- **Binary Sensors**: API connection status, filter replacement alert
-- **Switches**: Child lock, LED display control
-- **Select**: Fan speed (Low/Medium/High/Auto)
-- **Number**: Target humidity (30-80%)
-- **Button**: Reset filter timer
-- **Fan**: Air purifier fan control
-
-Find all entities in **Settings** → **Devices & Services** → **Aftership** → click on the device.
-
-## Available Entities
+## Supported functionality
 
 ### Sensors
 
-- **Air Quality Index (AQI)**: Real-time air quality measurement (0-500 scale)
-  - Includes air quality category (Good/Moderate/Unhealthy/etc.)
-  - Health recommendations based on current AQI
-- **PM2.5**: Fine particulate matter concentration in µg/m³
-- **Filter Life Remaining** (Diagnostic): Shows remaining filter life as percentage
-- **Total Runtime** (Diagnostic): Total operating hours of the device
+All sensors are grouped under the **Aftership** service device and exclude their volatile `trackings` attribute from recorder history.
 
-### Binary Sensors
+| Entity                  | Description                                                  | State              |
+| ----------------------- | ------------------------------------------------------------ | ------------------ |
+| **Total packages**      | All tracked shipments returned by AfterShip                  | Number of packages |
+| **In-transit packages** | Shipments tagged `Pending`, `InTransit`, or `OutForDelivery` | Number of packages |
+| **Delivered packages**  | Shipments tagged `Delivered`                                 | Number of packages |
 
-- **API Connection**: Shows whether the connection to the API is active
-  - On: Connected and receiving data
-  - Off: Connection lost or authentication failed
-  - Shows update interval and API endpoint information
-- **Filter Replacement Needed**: Alerts when filter needs replacement
-  - Shows estimated days remaining
-  - Turns on when filter life is low
+Each sensor exposes a `trackings` attribute containing a list of matching shipments with `tracking_number`, `slug`, `tag`, `subtag`, `title`, `created_at`, `updated_at`, `expected_delivery`, and `checkpoints`.
 
-### Switches
+### Actions
 
-- **Child Lock**: Prevents accidental button presses on the device
-  - Icon changes based on state (locked/unlocked)
-- **LED Display**: Enable/disable the LED display
-  - Disabled by default - enable in entity settings if needed
+#### `ha_aftership.add_package`
 
-### Select
+Adds a package tracking number to AfterShip and schedules a refresh of the tracking sensors.
 
-- **Fan Speed**: Choose from Low, Medium, High, or Auto
-  - Icon changes dynamically based on selected speed
-  - Auto mode adjusts speed based on air quality
-  - Syncs bidirectionally with the Air Purifier fan entity
-
-### Number
-
-- **Target Humidity**: Set desired humidity level (30-80%)
-  - Adjustable in 5% increments
-  - Displayed as a slider in the UI
-
-### Button
-
-- **Reset Filter Timer**: Reset the filter life to 100%
-  - Press to reset after replacing the filter
-  - Instantly updates the Filter Life Remaining sensor
-
-### Fan
-
-- **Air Purifier**: Control the air purifier fan speed and power
-  - Three speed levels: Low, Medium, High
-  - Syncs bidirectionally with the Fan Speed select entity
-  - Turn on/off functionality
-
-## Custom Services
-
-The integration provides services for advanced automation:
-
-### `ha_aftership.example_action`
-
-Perform a custom action (customize this for your needs).
-
-**Example:**
+| Field             | Required | Description                                               |
+| ----------------- | -------- | --------------------------------------------------------- |
+| `config_entry_id` | Yes      | The Aftership integration entry to add the package to.    |
+| `tracking_number` | Yes      | The tracking number of the package to add.                |
+| `title`           | No       | An optional friendly name for the package.                |
+| `courier`         | No       | An optional AfterShip courier slug (for example, `usps`). |
 
 ```yaml
-service: ha_aftership.example_action
+action: ha_aftership.add_package
 data:
-  # Add your parameters here
+  config_entry_id: "01JEXAMPLEENTRYID000000000"
+  tracking_number: "1Z999AA10123456784"
+  title: "New headphones"
+  courier: "ups"
 ```
 
-### `ha_aftership.reload_data`
+#### `ha_aftership.remove_package`
 
-Manually refresh data from the API without waiting for the update interval.
+Removes a tracked package from AfterShip by its tracking number and schedules a refresh of the tracking sensors.
 
-**Example:**
+| Field             | Required | Description                                                 |
+| ----------------- | -------- | ----------------------------------------------------------- |
+| `config_entry_id` | Yes      | The Aftership integration entry to remove the package from. |
+| `tracking_number` | Yes      | The tracking number of the package to remove.               |
 
 ```yaml
-service: ha_aftership.reload_data
+action: ha_aftership.remove_package
+data:
+  config_entry_id: "01JEXAMPLEENTRYID000000000"
+  tracking_number: "1Z999AA10123456784"
 ```
 
-Use these services in automations or scripts for more control.
+## Data updates
 
-## Configuration Options
+This integration uses cloud polling and fetches tracking updates from the AfterShip API every **15 minutes**. After calling `ha_aftership.add_package` or `ha_aftership.remove_package`, a refresh is triggered automatically after a 10-second delay so AfterShip has time to index the change.
 
-### During Setup
+If you need a custom polling schedule, disable automatic polling under **System options** for the integration entry and call `homeassistant.update_entity` from an automation.
 
-| Name     | Required | Description           |
-| -------- | -------- | --------------------- |
-| Username | Yes      | Your account username |
-| Password | Yes      | Your account password |
+## Known limitations
 
-### After Setup (Options)
-
-You can change these anytime by clicking **Configure**:
-
-| Name             | Default | Description                |
-| ---------------- | ------- | -------------------------- |
-| Update Interval  | 1 hour  | How often to refresh data  |
-| Enable Debugging | Off     | Enable extra debug logging |
+- Requires an active AfterShip Tracking API key; webhooks and push updates are not supported.
+- Adding or removing packages via actions relies on AfterShip's Tracking API plan quotas and rate limits.
+- Each AfterShip API key can only be configured once.
 
 ## Troubleshooting
 
-### Authentication Issues
-
-#### Reauthentication
-
-If your credentials expire or change, Home Assistant will automatically prompt you to reauthenticate:
-
-1. Go to **Settings** → **Devices & Services**
-2. Look for **"Action Required"** or **"Configuration Required"** message on the integration
-3. Click **"Reconfigure"** or follow the prompt
-4. Enter your updated credentials
-5. Click Submit
-
-The integration will automatically resume normal operation with the new credentials.
-
-#### Manual Credential Update
-
-You can also update credentials at any time without waiting for an error:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Aftership**
-3. Click the **3 dots menu** → **Reconfigure**
-4. Enter new username/password
-5. Click Submit
-
-#### Connection Status
-
-Monitor your connection status with the **API Connection** binary sensor:
-
-- **On** (Connected): Integration is receiving data normally
-- **Off** (Disconnected): Connection lost or authentication failed
-  - Check the binary sensor attributes for diagnostic information
-  - Verify credentials if authentication failed
-  - Check network connectivity
-
-### Enable Debug Logging
-
-To enable debug logging for this integration, add the following to your `configuration.yaml`:
+- **Authentication failed**: If your API key expires or is revoked, Home Assistant creates a reauthentication prompt under **Settings** > **Devices & services**. You can also update the key manually via **Reconfigure**.
+- **Sensors unavailable**: Verify your Home Assistant host has internet access to `https://api.aftership.com` and check **Settings** > **System** > **Logs**.
+- **Debug logging**: Add the following to `configuration.yaml` and restart Home Assistant:
 
 ```yaml
 logger:
-  default: info
+  default: warning
   logs:
     custom_components.ha_aftership: debug
 ```
 
-### Common Issues
+- **Diagnostics**: Go to **Settings** > **Devices & services** > **Aftership**, open the three-dots menu on the entry, and select **Download diagnostics**. Sensitive values such as your API key are automatically redacted.
 
-#### Authentication Errors
+## Removing the integration
 
-If you receive authentication errors:
+1. Go to **Settings** > **Devices & services**.
+2. Select **Aftership**.
+3. Open the three-dots menu next to the entry and select **Delete**.
+4. Confirm deletion.
+5. (Optional) Uninstall the integration from HACS or delete `custom_components/ha_aftership/` and restart Home Assistant.
 
-1. Verify your username and password are correct
-2. Check that your account has the necessary permissions
-3. Wait for the automatic reauthentication prompt, or manually reconfigure
-4. Check the API Connection binary sensor for status
+## Documentation
 
-#### Device Not Responding
+- [Getting started](docs/user/GETTING_STARTED.md)
+- [Configuration reference](docs/user/CONFIGURATION.md)
+- [Examples](docs/user/EXAMPLES.md)
 
-If your device is not responding:
+## License
 
-1. Check the **API Connection** binary sensor - it should be "On"
-2. Check your network connection
-3. Verify the device is powered on
-4. Check the integration diagnostics (Settings → Devices & Services → Aftership → 3 dots → Download diagnostics)
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
-## 🤝 Contributing
-
-Contributions are welcome! Please open an issue or pull request if you have suggestions or improvements.
-
-You have two options to set up a development environment — expand below for full details.
-
-<details>
-<summary><strong>Development Setup</strong></summary>
-
-Both options provide the same fully-configured environment with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools.
-
-### Option 1: GitHub Codespaces (Recommended) ☁️
-
-Develop directly in your browser without installing anything locally!
-
-1. Click the green **"Code"** button in this repository
-2. Switch to the **"Codespaces"** tab
-3. Click **"Create codespace on main"**
-4. **Wait for setup** (2-3 minutes first time) — everything installs automatically
-5. **Review and commit** your changes in the Source Control panel (`Ctrl+Shift+G`)
-
-> [!TIP]
-> Codespaces gives you **60 hours/month free** for personal accounts. When you start Home Assistant (`script/develop`), port 8123 forwards automatically.
-
-### Option 2: Local Development with VS Code 💻
-
-#### Prerequisites
-
-You'll need these installed locally:
-
-- **A Docker-compatible container engine** — see options by platform:
-
-  | Option                                                                                                                   | 🍎 macOS | 🐧 Linux | 🪟 Windows | Notes                                                                                                                                                                                                                                     |
-  | ------------------------------------------------------------------------------------------------------------------------ | :------: | :------: | :--------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | [Docker Desktop](https://www.docker.com/products/docker-desktop/)                                                        |    ✅    |    ✅    |     ✅     | **Easiest starting point for all platforms.** GUI-based, well-documented, one installer. Uses WSL2 as default backend on Windows (Hyper-V also available). Installation requires admin rights; daily use does not. Free for personal use. |
-  | [OrbStack](https://orbstack.dev/) ⭐                                                                                     |    ✅    |    —     |     —      | **Recommended for macOS** once Docker Desktop feels slow. Starts in ~2s, much lighter on RAM/CPU, full Docker API compatibility. Free for personal use.                                                                                   |
-  | [Docker CE](https://docs.docker.com/engine/install/) (native) ⭐                                                         |    —     |    ✅    |     —      | **Recommended for Linux.** Install directly via your package manager — no VM, no GUI, no overhead. Free.                                                                                                                                  |
-  | [WSL2](https://learn.microsoft.com/windows/wsl/install) + [Docker CE](https://docs.docker.com/engine/install/ubuntu/) ⭐ |    —     |    —     |     ✅     | **Recommended for Windows** once you're comfortable with WSL2. Docker runs natively inside WSL2 — no GUI overhead. Requires one-time WSL2 setup. Free.                                                                                    |
-  | [Rancher Desktop](https://rancherdesktop.io/)                                                                            |    ✅    |    ✅    |     ✅     | Open source by SUSE. GUI-based, uses WSL2 on Windows. Good alternative to Docker Desktop. Free.                                                                                                                                           |
-  | [Colima](https://github.com/abiosoft/colima)                                                                             |    ✅    |    ✅    |     —      | CLI-only, very lightweight. Good for terminal-focused workflows. Free.                                                                                                                                                                    |
-
-- **VS Code** with the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
-- **Git** — macOS and Linux usually have it already; see below if not, or to get a newer version:
-  - **🍎 macOS:** The system Git (`xcode-select --install`) works fine. Recommended: `brew install git` ([Homebrew](https://brew.sh/)) for a current version.
-  - **🐧 Linux:** Usually pre-installed. If not: `sudo apt install git` (or your distro's equivalent).
-  - **🪟 Windows + WSL2 ⭐:** Install Git _inside WSL2_ with `sudo apt install git`. Git on Windows itself is not needed — VS Code clones and operates entirely within WSL2.
-  - **🪟 Windows + Docker Desktop:** Install via `winget install Git.Git` or download [Git for Windows](https://git-scm.com/download/win).
-- **Hardware** — the devcontainer runs a full Home Assistant instance including Python tooling:
-
-  |          | Minimum    | Recommended                           |
-  | -------- | ---------- | ------------------------------------- |
-  | **RAM**  | 8 GB       | 16 GB or more                         |
-  | **CPU**  | 4 cores    | 8 cores or more                       |
-  | **Disk** | 10 GB free | 20 GB free (SSD strongly recommended) |
-
-> [!TIP]
-> **Not sure which Docker option to pick?** Start with [Docker Desktop](https://www.docker.com/products/docker-desktop/) — it works on all platforms, has a GUI, and needs no extra setup. The ⭐ options are faster alternatives once you're comfortable. macOS and Linux offer the best devcontainer experience — containers run with no extra VM layer and file I/O is fast. Windows works well too; this integration uses named container volumes (files live inside WSL2, not on the Windows drive) to keep performance acceptable.
-
-> [!NOTE]
-> **New to Dev Containers?** See the [VS Code Dev Containers documentation](https://code.visualstudio.com/docs/devcontainers/containers#_system-requirements) for system requirements and how to install the extension. **Once the extension is installed, you're done** — this repository already ships a complete devcontainer configuration. You don't need to follow the rest of the VS Code guide; the setup steps below are all that's needed.
-
-#### Setup Steps
-
-1. **Clone in a Dev Container:**
-
-   **🍎 macOS / 🐧 Linux:** Clone the repository and open the folder in VS Code → click **"Reopen in Container"** when prompted (or `F1` → **"Dev Containers: Reopen in Container"**).
-
-   **🪟 Windows:** In VS Code, press `F1` → **"Dev Containers: Clone Repository in Named Container Volume..."** and enter the repository URL. This keeps files inside WSL2 for best I/O performance.
-
-2. Wait for the container to build (2-3 minutes first time)
-
-3. **Review and commit** changes in Source Control (`Ctrl+Shift+G`)
-
-4. **Start developing**:
-
-   ```bash
-   script/develop  # Home Assistant runs at http://localhost:8123
-   ```
-
-> [!NOTE]
-> Both Codespaces and local DevContainer provide the exact same experience. The only difference is where the container runs (GitHub's cloud vs. your machine).
-
-</details>
-
----
-
-## 🤖 AI-Assisted Development
-
-> [!NOTE]
-> **Transparency Notice:** This integration was developed with assistance from AI coding agents (GitHub Copilot, Claude, and others). While the codebase follows Home Assistant Core standards, AI-generated code may not be reviewed or tested to the same extent as manually written code. AI tools were used to generate boilerplate code, implement standard integration features (config flow, coordinator, entities), ensure code quality and type safety, and write documentation. If you encounter unexpected behavior, please [open an issue](../../issues) on GitHub.
->
-> _This section can be removed or modified if AI assistance was not used in your integration's development._
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-**Made with ❤️ by [@myztillx][user_profile]**
-
----
+**Made by [@myztillx][user_profile]**
 
 [commits-shield]: https://img.shields.io/github/commit-activity/y/myztillx/ha-aftership.svg?style=for-the-badge
 [commits]: https://github.com/myztillx/ha-aftership/commits/main
 [hacs]: https://github.com/hacs/integration
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge
+[hacsbadge]: https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge
 [license-shield]: https://img.shields.io/github/license/myztillx/ha-aftership.svg?style=for-the-badge
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40myztillx-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/myztillx/ha-aftership.svg?style=for-the-badge
 [releases]: https://github.com/myztillx/ha-aftership/releases
-[user_profile]: https://github.com/jpawlowski
-
-<!-- Optional badge definitions - uncomment if needed:
-[buymecoffee]: https://www.buymeacoffee.com/jpawlowski
-[buymecoffeebadge]: https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg?style=for-the-badge
-[discord]: https://discord.gg/Qa5fW2R
-[discord-shield]: https://img.shields.io/discord/330944238910963714.svg?style=for-the-badge
--->
+[user_profile]: https://github.com/myztillx

@@ -1,23 +1,20 @@
 """Constants for ha_aftership."""
 
+from datetime import timedelta
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
 
-# Integration metadata
 DOMAIN = "ha_aftership"
-ATTRIBUTION = "Data provided by aftership.com"
-CONF_NAME = "name"
-CONF_API_KEY = "api_key"
+ATTRIBUTION = "Data provided by AfterShip"
+DEFAULT_NAME = "Aftership"
 
-# Platform parallel updates - applied to all platforms
-PARALLEL_UPDATES = 1
+# Polling interval for package tracking updates
+UPDATE_INTERVAL = timedelta(minutes=15)
 
-# Default configuration values
-DEFAULT_UPDATE_INTERVAL_HOURS = 1
-DEFAULT_ENABLE_DEBUGGING = False
-
+# Service action names and attribute keys
 SERVICE_ADD_PACKAGE = "add_package"
+SERVICE_REMOVE_PACKAGE = "remove_package"
 
 ATTR_TRACKING_NUMBER = "tracking_number"
 ATTR_TITLE = "title"

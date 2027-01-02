@@ -12,20 +12,25 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   check-ha-stability:
     name: Skip if HA dependency is pre-release
-    # Only run for Dependabot PRs — human PRs are never auto-closed
-    if: github.actor == 'dependabot[bot]'
+    # Only run for Dependabot PRs — human PRs are never auto-closed (49699333 = dependabot[bot])
+    if: github.event.pull_request.user.id == 49699333
     runs-on: ubuntu-latest
     permissions:
-      pull-requests: write
-      contents: read
+      pull-requests: write # Required to comment on and close Dependabot pre-release PRs
+      contents: read # Required to check out requirements_test.txt
     steps:
       - name: Checkout PR branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
 
       - name: Check if HA dependency is a pre-release
         id: check

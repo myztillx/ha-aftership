@@ -6,9 +6,10 @@
   ],
   "config_flow": true,
   "documentation": "https://github.com/myztillx/ha-aftership",
-  "integration_type": "hub",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/myztillx/ha-aftership/issues",
-  "requirements": ["aftership-tracking-sdk==9.0.0"],
+  "quality_scale": "bronze",
+  "requirements": ["aftership-tracking-sdk==10.0.2"],
   "version": "0.1.0"
 }

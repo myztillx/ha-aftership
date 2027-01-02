@@ -2,188 +2,116 @@
   "config": {
     "step": {
       "user": {
-        "description": "If you need help with the configuration have a look at the [documentation]({documentation_url}).",
+        "title": "Connect to AfterShip",
+        "description": "Enter your AfterShip API key to track your packages. See the [documentation]({documentation_url}) for instructions on creating an API key.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "Your AfterShip Tracking API key."
         }
       },
       "reconfigure": {
-        "description": "Update the credentials for this integration.",
+        "title": "Reconfigure {name}",
+        "description": "Enter a new AfterShip API key for {name}.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "Your updated AfterShip Tracking API key."
         }
       },
       "reauth_confirm": {
-        "title": "Reauthenticate Integration",
-        "description": "The credentials for {username} are no longer valid. Please provide updated credentials to restore access.",
+        "title": "Authentication expired for {name}",
+        "description": "The AfterShip API key for {name} is no longer valid. Enter a new API key to restore tracking updates.",
         "data": {
-          "username": "Username",
-          "password": "Password"
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "Your new AfterShip Tracking API key."
         }
       }
     },
     "error": {
-      "auth": "Username/Password is wrong.",
-      "connection": "Unable to connect to the server.",
-      "unknown": "Unknown error occurred."
+      "cannot_connect": "Failed to connect to AfterShip. Check your network connection and try again.",
+      "invalid_auth": "Invalid API key. Check your AfterShip API key and try again.",
+      "unknown": "Unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This entry is already configured."
+      "already_configured": "This AfterShip API key is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Re-configuration was successful."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Configure Integration Options",
-        "description": "Customize how this integration operates.",
-        "data": {
-          "update_interval_hours": "Update interval (hours)",
-          "enable_debugging": "Enable debug logging",
-          "custom_icon": "Custom icon (optional)"
-        },
-        "data_description": {
-          "update_interval_hours": "How often to refresh data from the API (0.25 to 24 hours)",
-          "enable_debugging": "Enable detailed debug logging for troubleshooting",
-          "custom_icon": "Override the default icon for entities (optional)"
-        }
+  "entity": {
+    "sensor": {
+      "total_packages": {
+        "name": "Total packages",
+        "unit_of_measurement": "packages"
+      },
+      "in_transit_packages": {
+        "name": "In-transit packages",
+        "unit_of_measurement": "packages"
+      },
+      "delivered_packages": {
+        "name": "Delivered packages",
+        "unit_of_measurement": "packages"
       }
     }
   },
   "exceptions": {
     "authentication_failed": {
-      "message": "Authentication failed during data update."
+      "message": "AfterShip API authentication failed. Reauthenticate with a valid API key."
     },
     "update_failed": {
-      "message": "Failed to update data from the server."
+      "message": "Failed to fetch tracking updates from AfterShip."
     },
-    "switch_turn_on_failed": {
-      "message": "Failed to turn on the switch."
+    "add_package_failed": {
+      "message": "Failed to add package to AfterShip: {error}"
     },
-    "switch_turn_off_failed": {
-      "message": "Failed to turn off the switch."
+    "remove_package_failed": {
+      "message": "Failed to remove package from AfterShip: {error}"
     },
-    "number_set_failed": {
-      "message": "Failed to set the target value."
-    }
-  },
-  "entity": {
-    "sensor": {
-      "air_quality_index": {
-        "name": "Air Quality Index"
-      },
-      "pm25": {
-        "name": "PM2.5"
-      },
-      "filter_life": {
-        "name": "Filter Life Remaining"
-      },
-      "runtime": {
-        "name": "Total Runtime"
-      }
+    "no_tracking_data": {
+      "message": "No tracking data is currently available for this Aftership entry."
     },
-    "binary_sensor": {
-      "api_connectivity": {
-        "name": "API Connection"
-      },
-      "filter_replacement": {
-        "name": "Filter Replacement Needed"
-      }
-    },
-    "switch": {
-      "child_lock": {
-        "name": "Child Lock"
-      },
-      "led_display": {
-        "name": "LED Display"
-      }
-    },
-    "select": {
-      "fan_speed": {
-        "name": "Fan Speed",
-        "state": {
-          "low": "Low",
-          "medium": "Medium",
-          "high": "High",
-          "auto": "Auto"
-        }
-      }
-    },
-    "number": {
-      "target_humidity": {
-        "name": "Target Humidity"
-      }
-    },
-    "button": {
-      "reset_filter": {
-        "name": "Reset Filter Timer"
-      }
-    },
-    "fan": {
-      "air_purifier": {
-        "name": "Air Purifier"
-      }
-    }
-  },
-  "issues": {
-    "deprecated_api_endpoint": {
-      "title": "Deprecated API Endpoint",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Update API Endpoint",
-            "description": "Your device is using API version {api_version} which is deprecated. Please update to v2 for continued support and new features.\n\nClick Submit to update your device to use the new API endpoint (v2). This will reload the integration."
-          }
-        }
-      }
-    },
-    "missing_configuration": {
-      "title": "Missing Configuration",
-      "fix_flow": {
-        "step": {
-          "init": {
-            "title": "Acknowledge Configuration Issue",
-            "description": "Some configuration options are missing or invalid. Please reconfigure the integration to ensure proper operation.\n\nClick Submit to acknowledge this issue. You may need to reconfigure the integration if problems persist."
-          }
-        }
-      }
+    "tracking_not_found": {
+      "message": "Tracking number {tracking_number} was not found in AfterShip."
     }
   },
   "services": {
     "add_package": {
-      "name": "Add Package",
-      "description": "Add a package to AfterShip for tracking.",
+      "name": "Add package",
+      "description": "Adds a package tracking number to AfterShip.",
       "fields": {
         "config_entry_id": {
-          "description": "The selected service to add the package to.",
-          "name": "Aftership service"
+          "name": "Aftership entry",
+          "description": "The Aftership integration entry to add the package to."
         },
         "tracking_number": {
-          "name": "Tracking Number",
-          "description": "The tracking number of the package."
-
+          "name": "Tracking number",
+          "description": "The tracking number of the package to add."
         },
         "title": {
           "name": "Title",
-          "description": "An optional title for the package."
+          "description": "An optional friendly name for the package."
         },
         "courier": {
           "name": "Courier",
-          "description": "An optional courier slug for the package."
+          "description": "An optional AfterShip courier slug for the package."
         }
       }
     },
     "remove_package": {
       "name": "Remove package",
-      "description": "Remove a package from Aftership.",
+      "description": "Removes a tracked package from AfterShip.",
       "fields": {
         "config_entry_id": {
-          "description": "The selected service to remove the package from.",
-          "name": "Aftership service"
+          "name": "Aftership entry",
+          "description": "The Aftership integration entry to remove the package from."
         },
         "tracking_number": {
-          "name": "Tracking Number",
+          "name": "Tracking number",
           "description": "The tracking number of the package to remove."
         }
       }
