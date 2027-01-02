@@ -5,14 +5,11 @@ on:
     branches:
       - main
 
-# Required permissions for GITHUB_TOKEN to create releases and pull requests.
-#
-# Additionally, "Allow GitHub Actions to create and approve pull requests" must
-# be enabled in your repository under Settings > Actions > General.
-# See: https://github.com/googleapis/release-please-action?tab=readme-ov-file#workflow-permissions
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release-please:
@@ -20,6 +17,13 @@ jobs:
     # Skip when running inside the template repository itself
     if: github.repository != 'jpawlowski/hacs.integration_blueprint'
     runs-on: ubuntu-latest
+    # Required permissions for GITHUB_TOKEN to create releases and pull requests.
+    # Additionally, "Allow GitHub Actions to create and approve pull requests" must
+    # be enabled in your repository under Settings > Actions > General.
+    # See: https://github.com/googleapis/release-please-action?tab=readme-ov-file#workflow-permissions
+    permissions:
+      contents: write # Required to create tags and GitHub releases
+      pull-requests: write # Required to open and update release pull requests
     steps:
       - name: Run release-please
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3

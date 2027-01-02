@@ -1,163 +1,92 @@
 # Examples
 
-This page provides ready-to-use examples for automations, dashboards, and blueprints
-with the Aftership custom integration.
+This page provides ready-to-use automation and dashboard examples for the Aftership custom integration.
 
-Replace entity IDs like `sensor.device_name_*` with your actual entity IDs after
-setting up the integration.
+Replace entity IDs and `config_entry_id` values with those from your Home Assistant instance.
 
 ## Automations
 
-### Notify when a sensor exceeds a threshold
+### Notify when a package is delivered
 
 ```yaml
 automation:
-  - alias: "Alert when sensor is high"
+  - alias: "Notify when an AfterShip package is delivered"
     trigger:
-      - trigger: numeric_state
-        entity_id: sensor.device_name_air_quality
-        above: 100
+      - trigger: state
+        entity_id: sensor.aftership_delivered_packages
+    condition:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}
     action:
       - action: notify.notify
         data:
-          title: "Air quality alert"
-          message: "Sensor value exceeded 100!"
+          title: "Package delivered"
+          message: >-
+            You now have {{ states('sensor.aftership_delivered_packages') }} delivered package(s) tracked in AfterShip.
 ```
 
-### Turn on a switch when connectivity is lost
+### Add a package from an input helper
 
 ```yaml
 automation:
-  - alias: "React to connectivity loss"
+  - alias: "Add package to AfterShip from input text"
     trigger:
       - trigger: state
-        entity_id: binary_sensor.device_name_connectivity
-        to: "off"
-        for:
-          minutes: 5
+        entity_id: input_button.add_aftership_package
     action:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.device_name_switch
+      - action: ha_aftership.add_package
+        data:
+          config_entry_id: "01JEXAMPLEENTRYID000000000"
+          tracking_number: "{{ states('input_text.package_tracking_number') }}"
+          title: "{{ states('input_text.package_title') }}"
 ```
 
-### Call a service action on schedule
+### Remove a package
 
 ```yaml
-automation:
-  - alias: "Reset filter counter weekly"
-    trigger:
-      - trigger: time
-        at: "03:00:00"
-    condition:
-      - condition: time
-        weekday:
-          - mon
-    action:
-      - action: ha_aftership.example_service
-        target:
-          entity_id: button.device_name_reset_filter
+script:
+  remove_tracked_package:
+    alias: "Remove package from AfterShip"
+    sequence:
+      - action: ha_aftership.remove_package
+        data:
+          config_entry_id: "01JEXAMPLEENTRYID000000000"
+          tracking_number: "1Z999AA10123456784"
 ```
 
-### Use a blueprint for threshold alerts
+## Dashboard cards
 
-Save this as a blueprint file and import it in Home Assistant:
-
-```yaml
-blueprint:
-  name: Aftership — Threshold Alert
-  description: Send a notification when a sensor exceeds a configurable threshold.
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_aftership
-    threshold:
-      name: Threshold value
-      selector:
-        number:
-          min: 0
-          max: 1000
-    notify_target:
-      name: Notification service
-      default: notify.notify
-      selector:
-        text:
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: !input notify_target
-    data:
-      message: >-
-        {{ state_attr(trigger.entity_id, 'friendly_name') }}
-        exceeded {{ threshold }} (current value: {{ trigger.to_state.state }}).
-```
-
-## Dashboard Cards
-
-### Sensor value card
-
-```yaml
-type: sensor
-entity: sensor.device_name_air_quality
-name: Air Quality
-graph: line
-```
-
-### Device summary — entities card
+### Package summary card
 
 ```yaml
 type: entities
-title: My Device
+title: Packages
 entities:
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_connectivity
-    name: Connected
-  - entity: binary_sensor.device_name_filter
-    name: Filter Status
-  - entity: switch.device_name_switch
-    name: Power
-  - entity: select.device_name_fan_speed
-    name: Fan Speed
-  - entity: number.device_name_threshold
-    name: Threshold
+  - entity: sensor.aftership_total_packages
+  - entity: sensor.aftership_in_transit_packages
+  - entity: sensor.aftership_delivered_packages
 ```
 
-### Status badge — multiple entities
+### Active shipments list (Markdown card)
 
 ```yaml
-type: glance
-title: Device Status
-entities:
-  - entity: binary_sensor.device_name_connectivity
-    name: Online
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_filter
-    name: Filter
-show_state: true
+type: markdown
+title: In-transit shipments
+content: |-
+  {% set items = state_attr('sensor.aftership_in_transit_packages', 'trackings') or [] %}
+  {% if items %}
+    {% for pkg in items %}
+  - **{{ pkg.title or pkg.tracking_number }}** ({{ pkg.slug or 'Unknown courier' }}): {{ pkg.tag }}
+    {%- if pkg.expected_delivery %} — ETA: {{ pkg.expected_delivery }}{% endif %}
+    {% endfor %}
+  {% else %}
+  No packages currently in transit.
+  {% endif %}
 ```
 
-### History graph
+## Related documentation
 
-```yaml
-type: history-graph
-title: Air Quality (last 24 h)
-entities:
-  - entity: sensor.device_name_air_quality
-hours_to_show: 24
-```
-
-## Related Documentation
-
-- [Configuration Reference](./CONFIGURATION.md) - All configuration options
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [GitHub Issues](https://github.com/myztillx/ha-aftership/issues) - Report problems
+- [Getting started](./GETTING_STARTED.md)
+- [Configuration reference](./CONFIGURATION.md)
+- [GitHub issues](https://github.com/myztillx/ha-aftership/issues)

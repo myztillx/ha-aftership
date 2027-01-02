@@ -1,172 +1,67 @@
-# Getting Started with Aftership
+# Getting started with Aftership
 
-This guide will help you install and set up the Aftership custom integration for Home Assistant.
+This guide walks you through installing, setting up, troubleshooting, and removing the Aftership custom integration in Home Assistant.
 
 ## Prerequisites
 
-- Home Assistant 2025.7.0 or newer
-- HACS (Home Assistant Community Store) installed
-- Network connectivity to [external service/device]
+- Home Assistant `2026.10.0` or newer.
+- An [AfterShip](https://www.aftership.com/) account.
+- An AfterShip Tracking API key. You can create one in the AfterShip admin portal under **Settings** > **API keys**.
+- [HACS](https://hacs.xyz/) installed (for recommended installation).
 
 ## Installation
 
-### Via HACS (Recommended)
+### Via HACS (recommended)
 
-1. Open HACS in your Home Assistant instance
-2. Go to "Integrations"
-3. Click the three dots in the top right corner
-4. Select "Custom repositories"
-5. Add this repository URL: `https://github.com/myztillx/ha-aftership`
-6. Set category to "Integration"
-7. Click "Add"
-8. Find "Aftership" in the integration list
-9. Click "Download"
-10. Restart Home Assistant
+1. Open **HACS** in Home Assistant.
+2. Open the three-dots menu in the top-right corner and select **Custom repositories**.
+3. Add `https://github.com/myztillx/ha-aftership` with category **Integration**, then select **Add**.
+4. Search for **Aftership** in HACS and select **Download**.
+5. Restart Home Assistant.
 
-### Manual Installation
+### Manual installation
 
-1. Download the latest release from the [releases page](https://github.com/myztillx/ha-aftership/releases)
-2. Extract the `ha_aftership` folder from the archive
-3. Copy it to `custom_components/ha_aftership/` in your Home Assistant configuration directory
-4. Restart Home Assistant
+1. Download the latest archive from the [GitHub releases page](https://github.com/myztillx/ha-aftership/releases).
+2. Extract the `custom_components/ha_aftership/` folder into `<config>/custom_components/ha_aftership/`.
+3. Restart Home Assistant.
 
-## Initial Setup
+## Initial setup
 
-After installation, add the integration:
+1. Go to **Settings** > **Devices & services**.
+2. Select **Add integration**.
+3. Search for **Aftership** and select it.
+4. Enter your AfterShip **API key**.
+5. Select **Submit**. Home Assistant validates your API key against the AfterShip API before creating the entry.
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Aftership"
-4. Follow the configuration steps:
+## What gets created
 
-### Step 1: Connection Information
+After setup completes, Home Assistant creates one **Aftership** service device with three sensor entities:
 
-Enter the required connection details:
+- **Total packages** (`sensor.aftership_total_packages`): Total number of tracked shipments.
+- **In-transit packages** (`sensor.aftership_in_transit_packages`): Count of shipments with tag `Pending`, `InTransit`, or `OutForDelivery`.
+- **Delivered packages** (`sensor.aftership_delivered_packages`): Count of shipments with tag `Delivered`.
 
-- **Host/IP Address:** The hostname or IP address of your device/service
-- **API Key/Token:** Your authentication credentials (if applicable)
-- **Port:** Connection port (default: 8080)
-
-Click **Submit** to test the connection.
-
-### Step 2: Configuration Options
-
-Configure optional settings:
-
-- **Update Interval:** How often to poll for updates (default: 5 minutes)
-- **Name:** Friendly name for this integration instance
-
-Click **Submit** to complete setup.
-
-## What Gets Created
-
-After successful setup, the integration creates:
-
-### Devices
-
-- **Device Name:** Main device representing your connected service/hardware
-  - Model information
-  - Software version
-  - Configuration URL (link to device web interface)
-
-### Entities
-
-The following entities are automatically created:
-
-#### Sensors
-
-- `sensor.<device_name>_<sensor_name>` - Descriptive sensor measurements
-- More sensors as applicable to your setup
-
-#### Binary Sensors
-
-- `binary_sensor.<device_name>_<sensor_name>` - On/off status indicators
-
-#### Switches
-
-- `switch.<device_name>_<switch_name>` - Controllable on/off switches
-
-#### Other Platforms
-
-Additional entities may be created depending on your device capabilities.
-
-## First Steps
-
-### Dashboard Cards
-
-Add entities to your dashboard:
-
-1. Go to your dashboard
-2. Click **Edit Dashboard** → **Add Card**
-3. Choose card type (e.g., "Entities", "Glance")
-4. Select entities from "Aftership"
-
-Example entities card:
-
-```yaml
-type: entities
-title: Aftership
-entities:
-  - sensor.device_name_sensor
-  - binary_sensor.device_name_connectivity
-  - switch.device_name_switch
-```
-
-### Automations
-
-Use the integration in automations:
-
-**Example - Trigger on sensor change:**
-
-```yaml
-automation:
-  - alias: "React to sensor value"
-    trigger:
-      - trigger: state
-        entity_id: sensor.device_name_sensor
-    action:
-      - action: notify.notify
-        data:
-          message: "Sensor changed to {{ trigger.to_state.state }}"
-```
-
-**Example - Control switch based on time:**
-
-```yaml
-automation:
-  - alias: "Turn on in morning"
-    trigger:
-      - trigger: time
-        at: "07:00:00"
-    action:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.device_name_switch
-```
+Each sensor includes a `trackings` state attribute listing the matching shipments and their checkpoints.
 
 ## Troubleshooting
 
-### Connection Failed
+### Invalid API key
 
-If setup fails with connection errors:
+If setup fails with an authentication error or Home Assistant prompts you to reauthenticate:
 
-1. Verify the host/IP address is correct and reachable
-2. Check that the API key/token is valid
-3. Ensure no firewall is blocking the connection
-4. Check Home Assistant logs for detailed error messages
+1. Verify that your API key is active in the AfterShip admin portal and has Tracking API permissions.
+2. Confirm there are no extra characters when copying the key.
+3. Reauthenticate from the prompt in **Settings** > **Devices & services**, or select **Reconfigure** from the entry menu to enter a new key.
 
-### Entities Not Updating
+### Failed to connect or sensors unavailable
 
-If entities show "Unavailable" or don't update:
+1. Confirm your Home Assistant instance can reach `https://api.aftership.com`.
+2. Check if you have hit an AfterShip API rate limit. When rate-limited, the integration backs off automatically.
+3. Review **Settings** > **System** > **Logs** for error details.
 
-1. Check that the device/service is online
-2. Verify API credentials haven't expired
-3. Review logs: **Settings** → **System** → **Logs**
-4. Try reloading the integration
+### Enable debug logging
 
-### Debug Logging
-
-Enable debug logging to troubleshoot issues:
+Add the following to your `configuration.yaml` and restart Home Assistant:
 
 ```yaml
 logger:
@@ -175,17 +70,18 @@ logger:
     custom_components.ha_aftership: debug
 ```
 
-Add this to `configuration.yaml`, restart, and reproduce the issue. Check logs for detailed information.
+## Removing the integration
 
-## Next Steps
+This integration follows standard Home Assistant removal:
 
-- See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options
-- See [EXAMPLES.md](./EXAMPLES.md) for more automation examples
-- Report issues at [GitHub Issues](https://github.com/myztillx/ha-aftership/issues)
+1. Go to **Settings** > **Devices & services**.
+2. Select **Aftership**.
+3. Next to the integration entry, open the three-dots menu and select **Delete**.
+4. Confirm deletion to remove the config entry, its device, and all associated entities.
+5. If you no longer plan to use the integration, remove **Aftership** from HACS (or delete `custom_components/ha_aftership/`) and restart Home Assistant.
 
-## Support
+## Next steps
 
-For help and discussion:
-
-- [GitHub Discussions](https://github.com/myztillx/ha-aftership/discussions)
-- [Home Assistant Community Forum](https://community.home-assistant.io/)
+- [Configuration reference](./CONFIGURATION.md)
+- [Automation and dashboard examples](./EXAMPLES.md)
+- [Report an issue on GitHub](https://github.com/myztillx/ha-aftership/issues)

@@ -1,11 +1,4 @@
-"""
-Config flow for ha_aftership.
-
-This module provides backwards compatibility for hassfest.
-The actual implementation is in the config_flow_handler package.
-"""
-
-from __future__ import annotations
+"""Config flow entry point for ha_aftership."""
 
 from .config_flow_handler import AftershipConfigFlowHandler
 

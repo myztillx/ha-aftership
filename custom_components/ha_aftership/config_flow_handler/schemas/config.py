@@ -1,106 +1,40 @@
-"""
-Config flow schemas.
+"""Config flow schemas for ha_aftership."""
 
-Schemas for the main configuration flow steps:
-- User setup
-- Reconfiguration
-- Reauthentication
+import probatio
 
-When this file grows too large (>300 lines), consider splitting into:
-- user.py: User setup schemas
-- reauth.py: Reauthentication schemas
-- reconfigure.py: Reconfiguration schemas
-"""
-
-from __future__ import annotations
-
-from collections.abc import Mapping
-from typing import Any
-
-import voluptuous as vol
-
-from custom_components.ha_aftership.const import CONF_API_KEY, CONF_NAME
+from homeassistant.const import CONF_API_KEY
 from homeassistant.helpers import selector
 
+_API_KEY_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(
+        type=selector.TextSelectorType.PASSWORD,
+    ),
+)
 
-def get_user_schema(defaults: Mapping[str, Any] | None = None) -> vol.Schema:
-    """
-    Get schema for user step (initial setup).
 
-    Args:
-        defaults: Optional dictionary of default values to pre-populate the form.
-
-    Returns:
-        Voluptuous schema for user credentials input.
-
-    """
-    defaults = defaults or {}
-    return vol.Schema(
+def get_user_schema() -> probatio.Schema:
+    """Return the schema for the initial user setup step."""
+    return probatio.Schema(
         {
-            vol.Required(CONF_NAME): selector.TextSelector(
-                selector.TextSelectorConfig(
-                    type=selector.TextSelectorType.TEXT,
-                ),
-            ),
-            vol.Required(CONF_API_KEY): selector.TextSelector(
-                selector.TextSelectorConfig(
-                    type=selector.TextSelectorType.TEXT,
-                ),
-            ),
+            probatio.Required(probatio.Secret(CONF_API_KEY)): _API_KEY_SELECTOR,
         },
     )
 
 
-def get_reconfigure_schema(api_key: str) -> vol.Schema:
-    """
-    Get schema for reconfigure step.
-
-    Args:
-        api_key: Current API key to pre-fill in the form.
-
-    Returns:
-        Voluptuous schema for reconfiguration.
-
-    """
-    return vol.Schema(
+def get_reconfigure_schema() -> probatio.Schema:
+    """Return the schema for the reconfigure step."""
+    return probatio.Schema(
         {
-            vol.Required(CONF_NAME): selector.TextSelector(
-                selector.TextSelectorConfig(
-                    type=selector.TextSelectorType.TEXT,
-                ),
-            ),
-            vol.Required(CONF_API_KEY, default=api_key): selector.TextSelector(
-                selector.TextSelectorConfig(
-                    type=selector.TextSelectorType.TEXT,
-                ),
-            ),
+            probatio.Required(probatio.Secret(CONF_API_KEY)): _API_KEY_SELECTOR,
         },
     )
 
 
-def get_reauth_schema(api_key: str) -> vol.Schema:
-    """
-    Get schema for reauthentication step.
-
-    Args:
-        api_key: Current API key to pre-fill in the form.
-
-    Returns:
-        Voluptuous schema for reauthentication.
-
-    """
-    return vol.Schema(
+def get_reauth_schema() -> probatio.Schema:
+    """Return the schema for the reauthentication step."""
+    return probatio.Schema(
         {
-            vol.Required(CONF_NAME): selector.TextSelector(
-                selector.TextSelectorConfig(
-                    type=selector.TextSelectorType.TEXT,
-                ),
-            ),
-            vol.Required(CONF_API_KEY, default=api_key): selector.TextSelector(
-                selector.TextSelectorConfig(
-                    type=selector.TextSelectorType.TEXT,
-                ),
-            ),
+            probatio.Required(probatio.Secret(CONF_API_KEY)): _API_KEY_SELECTOR,
         },
     )
 

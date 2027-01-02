@@ -49,8 +49,9 @@ markers = [
 filterwarnings = [
     # Treat warnings as errors to catch issues early
     "error",
-    # Ignore specific warnings from third-party libraries as needed
-    # "ignore:.*custom_components.* is using deprecated.*:DeprecationWarning",
+    # Home Assistant Core's http component uses legacy string keys on aiohttp app/request objects,
+    # triggering aiohttp's NotAppKeyWarning when tests spin up the HTTP/diagnostics stack.
+    "ignore:It is recommended to use web\\.(AppKey|RequestKey) instances for keys\\.:aiohttp.web_exceptions.NotAppKeyWarning:homeassistant\\.components\\.http\\.",
 ]
 
 [tool.coverage.run]

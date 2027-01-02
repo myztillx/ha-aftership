@@ -1,52 +1,54 @@
 # yaml-language-server: $schema=../../schemas/yaml/services_schema.yaml
-# Describes the format for available services for ha_aftership
+# Describes the available actions for ha_aftership
 
 add_package:
-  #description: Add a package to AfterShip for tracking.
+  name: Add package
+  description: Adds a package tracking number to AfterShip.
   fields:
     config_entry_id:
+      name: Aftership entry
+      description: The Aftership integration entry to add the package to.
       required: true
       selector:
         config_entry:
           integration: ha_aftership
     tracking_number:
-      #description: The tracking number to add.
-      #example: "1Z999AA10123456784"
+      name: Tracking number
+      description: The tracking number of the package to add.
       required: true
+      example: "1Z999AA10123456784"
       selector:
         text:
     title:
-      #description: The title for the tracking number.
-      #example: "My Package"
+      name: Title
+      description: An optional friendly name for the package.
       required: false
+      example: "New headphones"
       selector:
         text:
     courier:
-      #description: The courier code for the tracking number.
-      #example: "USPS"
+      name: Courier
+      description: An optional AfterShip courier slug for the package.
       required: false
+      example: "usps"
       selector:
         text:
 
 remove_package:
-  #description: Remove a tracking number from AfterShip.
+  name: Remove package
+  description: Removes a tracked package from AfterShip.
   fields:
     config_entry_id:
+      name: Aftership entry
+      description: The Aftership integration entry to remove the package from.
       required: true
       selector:
         config_entry:
           integration: ha_aftership
     tracking_number:
-      #description: The tracking number to remove.
-      #example: "1Z999AA10123456784"
+      name: Tracking number
+      description: The tracking number of the package to remove.
       required: true
+      example: "1Z999AA10123456784"
       selector:
         text:
-
-#update_tracking:
-#  description: Update a tracking number in AfterShip.
-#  fields:
-#    tracking_number:
-#      description: The tracking number to update.
-#      example: "1Z999AA10123456784"
-#      required: true

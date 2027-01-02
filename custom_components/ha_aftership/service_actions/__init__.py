@@ -1,95 +1,39 @@
 """Service actions package for ha_aftership."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
-from custom_components.ha_aftership.const import DOMAIN, LOGGER, SERVICE_ADD_PACKAGE
-from custom_components.ha_aftership.service_actions.add_package_service import SERVICE_ADD_PACKAGE_SCHEMA, add_package
-from custom_components.ha_aftership.service_actions.example_service import (
-    async_handle_example_action,
-    async_handle_reload_data,
+from custom_components.ha_aftership.const import DOMAIN, LOGGER, SERVICE_ADD_PACKAGE, SERVICE_REMOVE_PACKAGE
+from custom_components.ha_aftership.service_actions.add_package_service import (
+    SERVICE_ADD_PACKAGE_SCHEMA,
+    async_handle_add_package,
 )
 from custom_components.ha_aftership.service_actions.remove_package_service import (
     SERVICE_REMOVE_PACKAGE_SCHEMA,
-    remove_package,
+    async_handle_remove_package,
 )
-from homeassistant.core import ServiceCall
+from homeassistant.core import callback
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-# Service action names - only used within service_actions module
-SERVICE_EXAMPLE_ACTION = "example_action"
-SERVICE_RELOAD_DATA = "reload_data"
 
-
-async def async_setup_services(hass: HomeAssistant) -> None:
-    """
-    Register services for the integration.
-
-    Services are registered at component level (in async_setup) rather than
-    per config entry. This is a Silver Quality Scale requirement and ensures:
-    - Service validation works correctly
-    - Services are available even without config entries
-    - Helpful error messages are provided
-
-    Service handlers iterate over all config entries to find the relevant one.
-    """
-
-    async def handle_example_action(call: ServiceCall) -> None:
-        """Handle the example_action service call."""
-        # Find all config entries for this domain
-        entries = hass.config_entries.async_entries(DOMAIN)
-        if not entries:
-            LOGGER.warning("No config entries found for %s", DOMAIN)
-            return
-
-        # Use first entry (or implement logic to select specific entry)
-        entry = entries[0]
-        await async_handle_example_action(hass, entry, call)
-
-    async def handle_reload_data(call: ServiceCall) -> None:
-        """Handle the reload_data service call."""
-        # Find all config entries for this domain
-        entries = hass.config_entries.async_entries(DOMAIN)
-        if not entries:
-            LOGGER.warning("No config entries found for %s", DOMAIN)
-            return
-
-        # Reload data for all entries
-        for entry in entries:
-            await async_handle_reload_data(hass, entry, call)
-
-    # Register services (only once at component level)
-    if not hass.services.has_service(DOMAIN, SERVICE_EXAMPLE_ACTION):
-        hass.services.async_register(
-            DOMAIN,
-            SERVICE_EXAMPLE_ACTION,
-            handle_example_action,
-        )
-
+@callback
+def async_setup_services(hass: HomeAssistant) -> None:
+    """Register service actions for ha_aftership."""
     if not hass.services.has_service(DOMAIN, SERVICE_ADD_PACKAGE):
         hass.services.async_register(
             DOMAIN,
             SERVICE_ADD_PACKAGE,
-            add_package,
+            async_handle_add_package,
             schema=SERVICE_ADD_PACKAGE_SCHEMA,
         )
 
-    if not hass.services.has_service(DOMAIN, "remove_package"):
+    if not hass.services.has_service(DOMAIN, SERVICE_REMOVE_PACKAGE):
         hass.services.async_register(
             DOMAIN,
-            "remove_package",
-            remove_package,
+            SERVICE_REMOVE_PACKAGE,
+            async_handle_remove_package,
             schema=SERVICE_REMOVE_PACKAGE_SCHEMA,
         )
 
-    if not hass.services.has_service(DOMAIN, SERVICE_RELOAD_DATA):
-        hass.services.async_register(
-            DOMAIN,
-            SERVICE_RELOAD_DATA,
-            handle_reload_data,
-        )
-
-    LOGGER.debug("Services registered for %s", DOMAIN)
+    LOGGER.debug("Registered service actions for %s", DOMAIN)

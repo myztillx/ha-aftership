@@ -1,14 +1,8 @@
-"""Diagnostics support for ha_aftership.
-
-Learn more about diagnostics:
-https://developers.home-assistant.io/docs/core/integration_diagnostics
-"""
-
-from __future__ import annotations
+"""Diagnostics support for ha_aftership."""
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.const import CONF_API_KEY
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.redact import async_redact_data
 
@@ -17,14 +11,17 @@ if TYPE_CHECKING:
 
     from .data import AftershipConfigEntry
 
-# Fields to redact from diagnostics - CRITICAL for security!
 TO_REDACT = {
-    CONF_PASSWORD,
-    CONF_USERNAME,
-    "username",
-    "password",
+    CONF_API_KEY,
     "api_key",
     "token",
+    "unique_id",
+    "tracking_number",
+    "order_id",
+    "order_number",
+    "customer_name",
+    "emails",
+    "smses",
 }
 
 
@@ -34,14 +31,11 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     coordinator = entry.runtime_data.coordinator
-    client = entry.runtime_data.client
     integration = entry.runtime_data.integration
 
-    # Get device and entity information
     device_reg = dr.async_get(hass)
     entity_reg = er.async_get(hass)
 
-    # Find all devices for this integration
     devices = dr.async_entries_for_config_entry(device_reg, entry.entry_id)
     device_info = []
     for device in devices:
@@ -67,65 +61,46 @@ async def async_get_config_entry_diagnostics(
             }
         )
 
-    # Coordinator statistics
-    coordinator_info = {
-        "last_update_success": coordinator.last_update_success,
-        "update_interval": str(coordinator.update_interval),
-        "data_keys": list(coordinator.data.keys()) if isinstance(coordinator.data, dict) else None,
-    }
+    trackings = (
+        coordinator.data.data.trackings
+        if coordinator.data and coordinator.data.data and coordinator.data.data.trackings
+        else []
+    )
+    tag_counts: dict[str, int] = {}
+    for item in trackings:
+        tag_name = item.tag.value if item.tag else "unknown"
+        tag_counts[tag_name] = tag_counts.get(tag_name, 0) + 1
 
-    # API client information (no sensitive data)
-    api_info = {
-        "base_endpoint": "https://jsonplaceholder.typicode.com",
-        "has_credentials": bool(client._api_key),  # noqa: SLF001
-    }
-
-    # Integration information
-    integration_info = {
-        "name": integration.name,
-        "version": integration.version,
-        "domain": integration.domain,
-        "documentation": integration.documentation,
-        "issue_tracker": integration.issue_tracker,
-    }
-
-    # Config entry details (with redacted sensitive data)
-    entry_info = {
-        "entry_id": entry.entry_id,
-        "version": entry.version,
-        "minor_version": entry.minor_version,
-        "domain": entry.domain,
-        "title": entry.title,
-        "state": str(entry.state),
-        "unique_id": entry.unique_id,
-        "disabled_by": entry.disabled_by.value if entry.disabled_by else None,
-        "data": async_redact_data(entry.data, TO_REDACT),
-        "options": async_redact_data(entry.options, TO_REDACT),
-    }
-
-    # Error information
-    error_info = {
-        "last_exception": str(coordinator.last_exception) if coordinator.last_exception else None,
-        "last_exception_type": (type(coordinator.last_exception).__name__ if coordinator.last_exception else None),
-    }
-
-    # Current data sample (sanitized)
-    data_sample = {}
-    if coordinator.data:
-        if isinstance(coordinator.data, dict):
-            # Include sample data but sanitize sensitive info
-            data_sample = {
-                "title": coordinator.data.get("title"),
-                "body_length": len(coordinator.data.get("body", "")) if coordinator.data.get("body") else 0,
-                "has_user_id": "userId" in coordinator.data,
-            }
-
-    return {
-        "entry": entry_info,
-        "integration": integration_info,
-        "coordinator": coordinator_info,
-        "api": api_info,
+    diagnostics_data: dict[str, Any] = {
+        "entry": {
+            "entry_id": entry.entry_id,
+            "version": entry.version,
+            "minor_version": entry.minor_version,
+            "domain": entry.domain,
+            "title": entry.title,
+            "state": str(entry.state),
+            "unique_id": entry.unique_id,
+            "disabled_by": entry.disabled_by.value if entry.disabled_by else None,
+            "data": dict(entry.data),
+            "options": dict(entry.options),
+        },
+        "integration": {
+            "name": integration.name,
+            "version": str(integration.version),
+            "domain": integration.domain,
+            "documentation": integration.documentation,
+            "issue_tracker": integration.issue_tracker,
+        },
+        "coordinator": {
+            "last_update_success": coordinator.last_update_success,
+            "update_interval": str(coordinator.update_interval),
+            "tracking_count": len(trackings),
+            "tag_counts": tag_counts,
+        },
         "devices": device_info,
-        "data_sample": data_sample,
-        "error": error_info,
+        "error": {
+            "last_exception_type": (type(coordinator.last_exception).__name__ if coordinator.last_exception else None),
+        },
     }
+
+    return async_redact_data(diagnostics_data, TO_REDACT)
